@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Movies - Cinema</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="container header-inner">
+        <a class="brand" href="index.html">Cinema</a>
+        <nav>
+          <a href="movies.html" data-i18n="nav.movies">Movies</a>
+          <a href="profile.html" data-i18n="nav.profile">Profile</a>
+          <a href="stats.html" data-i18n="nav.stats">Statistics</a>
+        </nav>
+        <div class="header-actions">
+          <button id="login-btn-2" class="btn" data-i18n="auth.login_register">Login / Register</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="container">
+      <div
+        class="movies-hero"
+        style="display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap"
+      >
+        <div>
+          <h1 data-i18n="movies.now_showing">Now Showing</h1>
+          <p class="muted" data-i18n="movies.browse_desc">Browse movies by category, rating and showtimes.</p>
+        </div>
+        <div style="display: flex; gap: 8px; align-items: center">
+          <label class="muted">
+            <span data-i18n="movies.category">Category</span>:
+            <select id="filter-category">
+              <option value="all" data-i18n="movies.all">All</option>
+              <option value="Adventure">Adventure</option>
+              <option value="Thriller">Thriller</option>
+              <option value="Animation">Animation</option>
+            </select>
+          </label>
+          <label class="muted">
+            <span data-i18n="movies.rating">Rating</span>:
+            <select id="filter-rating">
+              <option value="all" data-i18n="movies.all">All</option>
+              <option value="G">G</option>
+              <option value="PG-13">PG-13</option>
+              <option value="R">R</option>
+            </select>
+          </label>
+        </div>
+      </div>
+
+      <section id="movies-list" class="movies-grid"></section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container">
+        <p>&copy; 2025 Cinema - Coursework</p>
+      </div>
+    </footer>
+
+    <script src="script.js"></script>
+    <script>
+      document.addEventListener('DOMContentLoaded', async function () {
+        try {
+          await ensureMoviesAndSessionsReady();
+        } catch (e) {}
+        renderMoviesList();
+        initUI();
+      });
+    </script>
+  </body>
+</html>

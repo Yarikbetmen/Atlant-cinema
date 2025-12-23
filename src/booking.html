@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Booking - Cinema</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="container header-inner">
+        <a class="brand" href="index.html">Cinema</a>
+        <nav>
+          <a href="movies.html" data-i18n="nav.movies">Movies</a>
+          <a href="profile.html" data-i18n="nav.profile">Profile</a>
+          <a href="stats.html" data-i18n="nav.stats">Statistics</a>
+        </nav>
+        <div class="header-actions">
+          <button id="login-btn-booking" class="btn" data-i18n="auth.login_register">Login / Register</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="container">
+      <section id="booking-hero" class="booking-hero">
+        <div class="booking-hero-grid">
+          <img id="booking-movie-poster" class="movie-hero-poster" src="" alt="" />
+          <div>
+            <h1 id="booking-movie-title">Booking</h1>
+            <p id="booking-movie-meta" class="muted"></p>
+            <p id="booking-movie-desc">Select seats for your chosen session.</p>
+          </div>
+        </div>
+      </section>
+
+      <section id="seat-selection" class="seat-selection">
+        <h2>Seat Map</h2>
+        <div id="seat-selection-info" class="seat-selection-info"></div>
+        <div id="seat-map" class="seat-map" role="grid" aria-label="Seat map"></div>
+        <div class="seat-legend">
+          <span class="dot dot-free"></span> Вільно <span class="dot dot-selected"></span> Обрано
+          <span class="dot dot-occupied"></span> Зайнято <span class="dot dot-mine"></span> Мої місця
+        </div>
+        <div class="booking-summary">
+          <p>Selected seats: <span id="selected-seats">none</span></p>
+          <p>Total: <span id="selected-total">0.00</span> USD</p>
+          <button id="confirm-booking" class="btn primary">Confirm Booking</button>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container"><p>&copy; 2025 Cinema - Coursework</p></div>
+    </footer>
+
+    <script src="script.js"></script>
+    <script>
+      document.addEventListener('DOMContentLoaded', async function () {
+        initUI();
+        const params = new URLSearchParams(location.search);
+        const sessionId = parseInt(params.get('session_id') || '0', 10);
+        if (!sessionId) {
+          document.getElementById('booking-movie-title').textContent = 'No session selected';
+          return;
+        }
+
+        try {
+          await ensureMoviesAndSessionsReady();
+        } catch (e) {}
+
+        await startSeatSelection(sessionId);
+
+        const sessions = JSON.parse(localStorage.getItem(LS_KEYS.SESSIONS) || '[]');
+        const movies = JSON.parse(localStorage.getItem(LS_KEYS.MOVIES) || '[]');
+        const session = sessions.find(s => Number(s.id) === sessionId);
+        const movieRaw = session ? movies.find(m => m.id === session.movie_id) : null;
+        const movie = movieRaw ? localizeMovie(movieRaw) : null;
+        if (movie) {
+          document.getElementById('booking-movie-title').textContent = movie.title;
+          document.getElementById('booking-movie-desc').textContent = movie.description || '';
+          document.getElementById('booking-movie-meta').textContent = `${movie.category || ''} • ${
+            movie.duration_minutes || ''
+          } хв • ${movie.rating || ''}`;
+          const poster = document.getElementById('booking-movie-poster');
+          if (poster) {
+            poster.src = movie.poster_url || 'assets/images/poster.jpg';
+            poster.alt = movie.title;
+          }
+        }
+      });
+    </script>
+  </body>
+</html>

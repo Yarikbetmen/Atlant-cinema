@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Stats - Cinema</title>
+    <link rel="stylesheet" href="styles.css" />
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="container header-inner">
+        <a class="brand" href="index.html">Cinema</a>
+        <nav>
+          <a href="movies.html" data-i18n="nav.movies">Movies</a>
+          <a href="profile.html" data-i18n="nav.profile">Profile</a>
+          <a href="stats.html" data-i18n="nav.stats">Statistics</a>
+        </nav>
+        <div class="header-actions">
+          <button id="login-btn-3" class="btn" data-i18n="auth.login_register">Login / Register</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="container">
+      <section class="stats-hero">
+        <div>
+          <p class="muted">Live insights по бронюваннях, фільмах та відвідуваності.</p>
+          <h1 style="margin: 6px 0 0 0">Аналітика кінотеатру</h1>
+        </div>
+      </section>
+
+      <section id="summary" class="summary-grid" aria-live="polite"></section>
+
+      <section class="stats-grid">
+        <div class="chart-card">
+          <h3>Кількість бронювань</h3>
+          <p class="panel-muted">Динаміка створених бронювань за датами</p>
+          <div class="chart-wrapper"><canvas id="bookings-count-chart"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <h3>Найпопулярніші фільми</h3>
+          <p class="panel-muted">Розподіл бронювань за назвами</p>
+          <div class="chart-wrapper"><canvas id="popular-films-chart"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <h3>Завантаженість залів</h3>
+          <p class="panel-muted">% заповнення по кожному залу</p>
+          <div class="chart-wrapper"><canvas id="hall-utilization-chart"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <h3>Загальний дохід</h3>
+          <p class="panel-muted">Оплачено / Очікує оплати по днях</p>
+          <div class="chart-wrapper"><canvas id="revenue-chart"></canvas></div>
+        </div>
+        <div class="chart-card wide">
+          <h3>Кількість користувачів</h3>
+          <p class="panel-muted">Ролі та унікальні глядачі з бронюваннями</p>
+          <div class="chart-wrapper"><canvas id="users-chart"></canvas></div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container"><p>&copy; 2025 Cinema - Coursework</p></div>
+    </footer>
+
+    <script src="script.js"></script>
+    <script>
+      document.addEventListener('DOMContentLoaded', () => {
+        initUI();
+        waitForDemoData(3000).then(() => {
+          ensureDemoData();
+          ensureMoviePosters();
+          const bookings = JSON.parse(localStorage.getItem(LS_KEYS.BOOKINGS) || '[]');
+          const movies = JSON.parse(localStorage.getItem(LS_KEYS.MOVIES) || '[]');
+          const sessions = JSON.parse(localStorage.getItem(LS_KEYS.SESSIONS) || '[]');
+          const users = JSON.parse(localStorage.getItem(LS_KEYS.USERS) || '[]');
+
+          renderSummaryCards(bookings, sessions, movies, users);
+          renderCharts(bookings, sessions, movies, users);
+        });
+      });
+
+      function renderSummaryCards(bookings, sessions, movies, users) {
+        const validBookings = bookings || [];
+        const totalBookings = validBookings.length;
+        const totalUsers = users.length;
+        const totalRevenue = validBookings
+          .filter(b => b.paid && !b.canceled)
+          .reduce((s, b) => s + (b.price_total || 0), 0);
+        const unpaid = validBookings.filter(b => !b.paid && !b.canceled).reduce((s, b) => s + (b.price_total || 0), 0);
+        const totalSeatsSold = validBookings
+          .filter(b => !b.canceled)
+          .reduce((s, b) => s + (b.seats ? b.seats.split(',').length : 0), 0);
+        const hallCounts = {};
+        for (let b of validBookings.filter(x => !x.canceled)) {
+          const s = sessions.find(ss => ss.id === b.session_id);
+          if (!s) continue;
+          hallCounts[s.hall] = (hallCounts[s.hall] || 0) + (b.seats ? b.seats.split(',').length : 0);
+        }
+        let mostPopularHall = 'N/A';
+        if (Object.keys(hallCounts).length > 0) {
+          mostPopularHall = Object.entries(hallCounts).sort((a, b) => b[1] - a[1])[0][0];
+        }
+        const summary = document.getElementById('summary');
+        summary.innerHTML = `
+          <div class="summary-card"><h4>Бронювань</h4><div style="font-size:1.35rem;">${totalBookings}</div></div>
+          <div class="summary-card"><h4>Користувачів</h4><div style="font-size:1.35rem;">${totalUsers}</div></div>
+          <div class="summary-card"><h4>Дохід (сплачено)</h4><div style="font-size:1.35rem;">$${totalRevenue.toFixed(
+            2
+          )}</div></div>
+          <div class="summary-card"><h4>Очікує оплати</h4><div style="font-size:1.35rem;">$${unpaid.toFixed(
+            2
+          )}</div></div>
+          <div class="summary-card"><h4>Квитків продано</h4><div style="font-size:1.35rem;">${totalSeatsSold}</div></div>
+          <div class="summary-card"><h4>Топ зал</h4><div style="font-size:1.35rem;">${escapeHtml(
+            mostPopularHall
+          )}</div></div>
+        `;
+      }
+
+      function renderCharts(bookings, sessions, movies, users) {
+        const validBookings = bookings.filter(b => !b.canceled);
+        const byDate = {};
+        for (let b of validBookings) {
+          const d = new Date(b.created_at).toLocaleDateString();
+          byDate[d] = (byDate[d] || 0) + 1;
+        }
+        const dateLabels = Object.keys(byDate).sort((a, b) => new Date(a) - new Date(b));
+        const dateData = dateLabels.map(d => byDate[d]);
+
+        const filmCounts = {};
+        for (let b of validBookings) {
+          const s = sessions.find(ss => ss.id === b.session_id);
+          const m = movies.find(mm => mm.id == (s ? s.movie_id : null));
+          const title = m ? m.title : 'Unknown';
+          filmCounts[title] = (filmCounts[title] || 0) + (b.seats ? b.seats.split(',').length : 1);
+        }
+        const filmLabels = Object.keys(filmCounts);
+        const filmData = filmLabels.map(l => filmCounts[l]);
+
+        const hallTotals = {};
+        const hallBooked = {};
+        for (let s of sessions) hallTotals[s.hall] = (hallTotals[s.hall] || 0) + (s.total_seats || 0);
+        for (let b of validBookings) {
+          const s = sessions.find(ss => ss.id === b.session_id);
+          if (!s) continue;
+          hallBooked[s.hall] = (hallBooked[s.hall] || 0) + (b.seats ? b.seats.split(',').length : 0);
+        }
+        const hallLabels = Object.keys(hallTotals);
+        const hallData = hallLabels.map(h => {
+          const tot = hallTotals[h] || 0;
+          const book = hallBooked[h] || 0;
+          return tot ? Math.round((book / tot) * 100) : 0;
+        });
+
+        const revenueByDatePaid = {};
+        const revenueByDateUnpaid = {};
+        for (let b of bookings) {
+          const d = new Date(b.created_at).toLocaleDateString();
+          if (b.canceled) continue;
+          if (b.paid) revenueByDatePaid[d] = (revenueByDatePaid[d] || 0) + (b.price_total || 0);
+          else revenueByDateUnpaid[d] = (revenueByDateUnpaid[d] || 0) + (b.price_total || 0);
+        }
+        const revenueLabels = Array.from(
+          new Set([...Object.keys(revenueByDatePaid), ...Object.keys(revenueByDateUnpaid)])
+        ).sort((a, b) => new Date(a) - new Date(b));
+        const paidSeries = revenueLabels.map(l => parseFloat((revenueByDatePaid[l] || 0).toFixed(2)));
+        const unpaidSeries = revenueLabels.map(l => parseFloat((revenueByDateUnpaid[l] || 0).toFixed(2)));
+
+        const userRoles = users.reduce((acc, u) => {
+          acc[u.role || 'user'] = (acc[u.role || 'user'] || 0) + 1;
+          return acc;
+        }, {});
+        const uniqueBookingUsers = new Set(validBookings.map(b => b.user_id)).size;
+        const usersLabels = ['Всі користувачі', 'Ті, що бронювали', 'Адміни'];
+        const usersData = [users.length, uniqueBookingUsers, userRoles['admin'] || 0];
+
+        createChart('bookings-count-chart', {
+          type: 'line',
+          data: {
+            labels: dateLabels,
+            datasets: [
+              {
+                label: 'Бронювання',
+                data: dateData,
+                fill: true,
+                tension: 0.35,
+                backgroundColor: 'rgba(107,140,255,0.2)',
+                borderColor: '#6b8cff',
+              },
+            ],
+          },
+          options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true } } },
+        });
+
+        createChart('popular-films-chart', {
+          type: 'bar',
+          data: {
+            labels: filmLabels,
+            datasets: [{ label: 'Бронювань', backgroundColor: '#ff6b6b', data: filmData }],
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: { x: { ticks: { autoSkip: true, maxRotation: 25, minRotation: 0 } }, y: { beginAtZero: true } },
+          },
+        });
+
+        createChart('hall-utilization-chart', {
+          type: 'bar',
+          data: {
+            labels: hallLabels,
+            datasets: [
+              {
+                label: '% завантаження',
+                data: hallData,
+                backgroundColor: hallLabels.map((_, idx) => (idx % 2 === 0 ? '#6b8cff' : '#ffd36b')),
+              },
+            ],
+          },
+          options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, max: 100 } } },
+        });
+
+        createChart('revenue-chart', {
+          type: 'line',
+          data: {
+            labels: revenueLabels,
+            datasets: [
+              {
+                label: 'Оплачено',
+                data: paidSeries,
+                borderColor: '#6bff9b',
+                backgroundColor: 'rgba(107,255,155,0.18)',
+                fill: true,
+                tension: 0.35,
+              },
+              {
+                label: 'Очікує оплати',
+                data: unpaidSeries,
+                borderColor: '#ff6b6b',
+                backgroundColor: 'rgba(255,107,107,0.15)',
+                fill: true,
+                tension: 0.35,
+              },
+            ],
+          },
+          options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true } } },
+        });
+
+        createChart('users-chart', {
+          type: 'bar',
+          data: {
+            labels: usersLabels,
+            datasets: [{ label: 'Кількість', data: usersData, backgroundColor: '#6b8cff' }],
+          },
+          options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true } } },
+        });
+      }
+
+      function createChart(canvasId, config) {
+        const el = document.getElementById(canvasId);
+        if (!el) return;
+        const ctx = el.getContext('2d');
+        return new Chart(ctx, config);
+      }
+    </script>
+  </body>
+</html>

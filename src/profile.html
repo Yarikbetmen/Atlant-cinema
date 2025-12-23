@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Profile - Cinema</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="index.html">Cinema</a>
+      <nav>
+        <a href="movies.html" data-i18n="nav.movies">Movies</a>
+        <a href="profile.html" data-i18n="nav.profile">Profile</a>
+        <a href="stats.html" data-i18n="nav.stats">Statistics</a>
+      </nav>
+      <div class="header-actions">
+        <button id="logout-btn" class="btn">Logout</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container profile-page">
+    <h1>Your Profile</h1>
+    <div style="margin: 10px 0;">
+      <button id="go-admin-btn" class="btn hidden" type="button">До адмін панелі</button>
+    </div>
+    <section id="profile-info" class="profile-info"></section>
+    <section id="bookings-section" class="bookings-section">
+      <h2>Your Bookings</h2>
+      <div id="bookings-list"></div>
+    </section>
+    <section id="admin-section" class="admin-section hidden">
+      <h2>Admin Panel</h2>
+      
+      <form id="admin-add-movie">
+        <h3>Add Movie</h3>
+        <label>Title <input type="text" id="admin-movie-title" required></label>
+        <label>Title (UA) <input type="text" id="admin-movie-title-uk"></label>
+        <label>Description <textarea id="admin-movie-desc" required></textarea></label>
+        <label>Description (UA) <textarea id="admin-movie-desc-uk"></textarea></label>
+        <label>Duration (minutes) <input type="number" id="admin-movie-duration" required min="1"></label>
+        <label>
+          Genre
+          <select id="admin-movie-genre" required></select>
+        </label>
+        <label>
+          Age rating
+          <select id="admin-movie-age-rating" required>
+            <option value="G">G</option>
+            <option value="PG">PG</option>
+            <option value="PG-13">PG-13</option>
+            <option value="R">R</option>
+            <option value="NC-17">NC-17</option>
+          </select>
+        </label>
+        <label>
+          Poster (JPG)
+          <input type="file" id="admin-movie-poster" accept="image/jpeg" required>
+        </label>
+        <div class="form-actions"><button type="submit" class="btn">Add Movie</button></div>
+      </form>
+
+      <form id="admin-add-session" class="mt">
+        <h3>Add Session</h3>
+        <label>Movie ID <input type="number" id="admin-session-movie" required></label>
+        <label>
+          Hall
+          <select id="admin-session-hall" required></select>
+        </label>
+        <label>Start Time <input type="datetime-local" id="admin-session-start" required></label>
+        <label>Base price (USD) <input type="number" id="admin-session-price" required min="0" step="0.01" value="12.50"></label>
+        <div class="form-actions"><button type="submit" class="btn">Add Session</button></div>
+      </form>
+    </section>
+  </main>
+
+  <footer class="site-footer"><div class="container"><p>&copy; 2025 Cinema - Coursework</p></div></footer>
+
+  <script src="script.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', function () { renderProfilePage(); initUI(); });
+  </script>
+</body>
+</html>

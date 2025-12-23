@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Sessions - Cinema</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="container header-inner">
+        <a class="brand" href="index.html">Cinema</a>
+        <nav>
+          <a href="movies.html" data-i18n="nav.movies">Movies</a>
+          <a href="profile.html" id="nav-profile" data-i18n="nav.profile">Profile</a>
+          <a href="stats.html" data-i18n="nav.stats">Statistics</a>
+        </nav>
+        <div class="header-actions">
+          <button id="login-btn-3" class="btn" data-i18n="auth.login_register">Login / Register</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="container sessions-page">
+      <button id="back-to-movies" class="btn">← Back to Movies</button>
+      <section id="movie-info" class="movie-info"></section>
+      <section id="sessions-list" class="sessions-list"></section>
+      <section id="seat-selection-section" class="seat-selection hidden">
+        <h2>Seat Selection</h2>
+        <div id="seat-selection-info" class="seat-selection-info"></div>
+        <div id="seat-map" class="seat-map" role="grid" aria-label="Seat map"></div>
+        <div class="seat-legend">
+          <span class="dot dot-free"></span> Вільно <span class="dot dot-selected"></span> Обрано
+          <span class="dot dot-occupied"></span> Зайнято <span class="dot dot-mine"></span> Мої місця
+        </div>
+        <div class="booking-summary">
+          <p>Selected seats: <span id="selected-seats">none</span></p>
+          <p>Total: <span id="selected-total">0.00</span> USD</p>
+          <button id="confirm-booking" class="btn primary">Confirm Booking</button>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container"><p>&copy; 2025 Cinema - Coursework</p></div>
+    </footer>
+
+    <script src="script.js"></script>
+    <script>
+      document.addEventListener('DOMContentLoaded', function () {
+        initSessionsPage();
+        initUI();
+      });
+    </script>
+  </body>
+</html>
